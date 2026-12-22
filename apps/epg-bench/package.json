@@ -1,0 +1,31 @@
+{
+  "name": "epg-bench",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "TimeFlow's bench: a TV guide drawn by the tv-ui kit on @js-stack/renderer and a plain DOM guide on the same core and data, with a bench that compares them. Not published.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5176",
+    "build": "vite build && PAGE=dom vite build",
+    "build:tv": "TV=1 vite build && TV=1 PAGE=dom vite build",
+    "bench": "node scripts/bench.mjs",
+    "size": "node scripts/size.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@js-stack/renderer": "*",
+    "@js-stack/timeflow": "workspace:*",
+    "@solidjs/universal": "^2.0.5",
+    "@tv-ui/adapter-viestack": "*",
+    "@tv-ui/app": "*",
+    "@tv-ui/base": "*",
+    "@tv-ui/component": "*",
+    "@tv-ui/core": "*",
+    "solid-js": "^2.0.5"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.9",
+    "@babel/preset-env": "^8.1.5",
+    "vite": "^8.4.5"
+  }
+}

@@ -15,6 +15,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./sample": {
+      "types": "./dist/sample/index.d.ts",
+      "import": "./dist/sample/index.js"
     }
   },
   "scripts": {

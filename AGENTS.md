@@ -15,6 +15,11 @@ calendar and a resource scheduler on the same core. It is drawn on a canvas by t
 
 Other folders:
 
+- `apps/epg-bench` (branch `bench/epg`, not merged): a TV guide drawn by the kit on `@tv-ui/adapter-viestack`
+  (`src/epg`), a plain DOM guide on the same core (`src/dom`, `dom.html`) and a bench for both (`?bench=1`,
+  `scripts/bench.mjs` over Chrome's DevTools, `--tv --throttle N` for the Chrome 53 build). Its README says
+  how to run it; REPORT.md holds the numbers and the proposed API. Its data is the core's opt-in subpath
+  `@js-stack/timeflow/sample` (a generated guide: channels by days, seeded).
 - `vendor/tv-ui`: a git submodule of vie-stack/tv-ui (with its own `vendor/stack`, @js-stack/renderer).
   Neither the renderer nor the `@tv-ui/*` packages are on npm yet, so `pnpm vendor` builds them there and
   `pnpm-workspace.yaml`'s `overrides` link each one by package name (`link:`). The packages here depend on
@@ -73,3 +78,5 @@ pnpm build
 
 - **timeflow-dev** (`skills/timeflow-dev/SKILL.md`): set up the repo, update the vendored tv-ui, add a
   core module or a component.
+- **timeflow-bench** (`skills/timeflow-bench/SKILL.md`): build and run the EPG bench, on a desktop, throttled,
+  or on a TV.
