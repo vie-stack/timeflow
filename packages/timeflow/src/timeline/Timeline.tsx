@@ -42,7 +42,6 @@ import {
   drawWindow,
   moveLaneFocus,
   packLanes,
-  revealRow,
   revealTime,
   rowLayout,
   sameWindow,
@@ -118,11 +117,11 @@ export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
   /** The timeline's size, in stage pixels. Read once. */
   width: number;
   height: number;
-  /** A day's width. Default 232. Read once. */
+  /** A day's width. Default: 11 times the theme's small text size. Read once. */
   dayWidth?: number;
-  /** A lane's height (an item's, with its gap). Default 132. Read once. */
+  /** A lane's height (an item's, with its gap). Default: four lines of the small text and their padding. Read once. */
   laneHeight?: number;
-  /** The width of the column naming the rows; 0 puts each name in a band over its row instead (a phone). Default 280. Read once. */
+  /** The width of the column naming the rows; 0 puts each name in a band over its row instead (a phone). Default: 10 times the body text's size. Read once. */
   labelWidth?: number;
   /** A day's texts on the ruler. Default: the platform's own short weekday and day, in `locale`. */
   dayText?: (day: Time) => DayText;
@@ -136,6 +135,8 @@ export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
   itemLabel?: (item: E, row: TimelineRow | undefined) => string;
   /** Takes the focus when it mounts. */
   autofocus?: boolean;
+  /** Receives the node that takes the focus (to give it the focus, or to name it an app's first stop). */
+  ref?: (node: HostNode) => void;
   /**
    * What a click or a tap on an item does: `"focus"` (default) focuses it, and a press on the item the
    * focus is on chooses it (`onSelect`), as a guide does, so an app can show the focused item's details
@@ -165,20 +166,25 @@ export interface TimelineLayout {
   margin: number;
 }
 
-/** The layout a timeline with these sizes takes under `theme`. */
+/**
+ * The layout a timeline with these sizes takes under `theme`. Unset sizes follow the theme's text, so a
+ * phone's larger text gets wider days and taller lanes: a day 11 times the small text's size, a lane
+ * four small lines and its padding, the names' column 10 times the body text's size.
+ */
 export function timelineLayout(
   theme: ThemeTokens,
   sizes: { dayWidth?: number; laneHeight?: number; labelWidth?: number } = {},
 ): TimelineLayout {
   const { sm, md } = theme.typography;
-  const labelWidth = sizes.labelWidth ?? 280;
+  const gap = theme.spacing.xs;
+  const labelWidth = sizes.labelWidth ?? Math.round(md.fontSize * 10);
   return {
-    dayWidth: sizes.dayWidth ?? 232,
-    laneHeight: sizes.laneHeight ?? 132,
+    dayWidth: sizes.dayWidth ?? Math.round(sm.fontSize * 11),
+    laneHeight: sizes.laneHeight ?? 4 * sm.lineHeight + 3 * theme.spacing.xs + 2 * gap,
     labelWidth,
     band: labelWidth > 0 ? 0 : md.lineHeight + theme.spacing.sm,
-    ruler: sm.lineHeight * 2 + theme.spacing.xs * 3 + md.lineHeight,
-    gap: theme.spacing.xs,
+    ruler: md.lineHeight + theme.spacing.xs * 2 + sm.lineHeight + md.lineHeight + theme.spacing.sm,
+    gap,
     margin: theme.spacing.lg,
   };
 }
@@ -364,9 +370,9 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
     setFocus(next);
     // The view stays where it is; it shows the first focus once, at the start.
     if (!f && next?.item) {
-      const x = sc.toPx(next.item.start) - L.dayWidth / 2;
-      tx = clamp(Math.min(x, sc.toPx(from + Math.max(0, today) * DAY) - L.dayWidth / 4), 0, maxX());
-      ty = clamp(revealRow(m.layout, next.row, 0, gridH, 0), 0, maxY());
+      // Today a quarter of a day in from the view's start, unless the first item lies past the view.
+      tx = clamp(revealTime(next.item, sc, sc.toPx(from + Math.max(0, today) * DAY) - L.dayWidth / 4, gridW, L.margin), 0, maxX());
+      ty = clamp(m.layout.top(next.row), 0, maxY());
       stop();
       put(tx, ty);
     } else put(sx, sy);
@@ -617,63 +623,44 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
 
   // --- looks ---
   const c = theme.colors;
-  const pictureW = Math.round(((L.laneHeight - 2 * L.gap - 2 * theme.spacing.xs) * 2) / 3);
+  // A poster's shape (2:3) as tall as the item, at most a third of a day's width, so a title beside it keeps
+  // room for whole words; a narrower picture is centered top to bottom.
+  const pictureW = Math.min(Math.round(((L.laneHeight - 2 * L.gap - 2 * theme.spacing.xs) * 2) / 3), Math.round(L.dayWidth / 3));
+  const pictureH = Math.round((pictureW * 3) / 2);
   const radius = () => theme.radius.md;
 
   function Item(p: { item: Placed<E> }): Element {
-    const item = p.item;
-    const x = () => sc.toPx(item.start) + L.gap;
-    const w = () => sc.width(item.end - item.start) - 2 * L.gap;
-    const y = () => model().layout.top(item.row) + L.band + (item.lane ?? 0) * L.laneHeight + L.gap;
+    // Read where it draws: new data (another language) gives the same item a new object, and this node stays.
+    const item = () => p.item;
+    const x = () => sc.toPx(item().start) + L.gap;
+    const w = () => sc.width(item().end - item().start) - 2 * L.gap;
+    const y = () => model().layout.top(item().row) + L.band + (item().lane ?? 0) * L.laneHeight + L.gap;
     const h = L.laneHeight - 2 * L.gap;
     const pad = theme.spacing.xs;
-    const hasPicture = () => !!item.entry.image;
+    const hasPicture = () => !!item().entry.image;
     const textX = () => (hasPicture() ? pad + pictureW + theme.spacing.sm : theme.spacing.sm);
     const textW = () => Math.max(0, w() - textX() - theme.spacing.sm);
-    const isHovered = () => hovered() === item.id;
+    const isHovered = () => hovered() === item().id;
     // The item the focus is on shows the ring while the timeline holds the focus with its look showing,
     // and a step lighter fill otherwise, so the item an app shows beside the timeline stays marked.
-    const marked = () => focus()?.item?.id === item.id && !(hasFocus() && focusVisible());
+    const marked = () => focus()?.item?.id === item().id && !(hasFocus() && focusVisible());
     const fill = () => {
       const base = marked() ? c.secondary : c.surface;
       return isHovered() ? hoverTint(base, c.foreground, c.background, HOVER_FILL_TINT) : base;
     };
+    const small = () => ({ fontFamily: theme.typography.fontFamily, fontSize: theme.typography.sm.fontSize, lineHeight: theme.typography.sm.lineHeight });
     return (
       <Box x={x()} y={y()} width={w()} height={h} radius={radius()} color={fill()} clip>
-        <Show when={item.entry.image}>
-          {(src) => (
-            <Image
-              src={src()}
-              x={pad}
-              y={pad}
-              width={pictureW}
-              height={h - 2 * pad}
-              radius={theme.radius.sm}
-              showFallback={false}
-            />
-          )}
+        <Show when={item().entry.image}>
+          {(src) => <Image src={src()} x={pad} y={Math.round((h - pictureH) / 2)} width={pictureW} height={pictureH} radius={theme.radius.sm} showFallback={false} />}
         </Show>
         <Box x={textX()} y={pad + theme.spacing.xs} width={textW()} direction="column" gap={theme.spacing.xs}>
-          <Text
-            fontFamily={theme.typography.fontFamily}
-            fontSize={theme.typography.sm.fontSize}
-            lineHeight={theme.typography.sm.lineHeight}
-            color={isHovered() ? linkHoverColor(theme) : c.foreground}
-            width={textW()}
-            maxLines={2}
-          >
-            {item.entry.title}
+          <Text {...small()} color={isHovered() ? linkHoverColor(theme) : c.foreground} width={textW()} maxLines={item().entry.subtitle ? 2 : 3}>
+            {item().entry.title}
           </Text>
-          <Show when={item.entry.subtitle}>
-            <Text
-              fontFamily={theme.typography.fontFamily}
-              fontSize={theme.typography.sm.fontSize}
-              lineHeight={theme.typography.sm.lineHeight}
-              color={c.mutedForeground}
-              width={textW()}
-              maxLines={2}
-            >
-              {item.entry.subtitle}
+          <Show when={item().entry.subtitle}>
+            <Text {...small()} color={c.mutedForeground} width={textW()} maxLines={2}>
+              {item().entry.subtitle}
             </Text>
           </Show>
         </Box>
@@ -742,6 +729,7 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
 
   return (
     <Focusable
+      ref={(node: HostNode) => props.ref?.(node)}
       width={W}
       height={H}
       autofocus={props.autofocus}
@@ -802,18 +790,17 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
                   height={model().layout.height(row) - 2 * L.gap}
                   radius={theme.radius.md}
                   color={c.surface}
-                  direction="column"
-                  gap={theme.spacing.xs}
-                  padding={theme.spacing.sm}
                 >
-                  <Text {...md()} color={c.foreground} width={L.labelWidth - 3 * theme.spacing.sm} maxLines={2}>
-                    {rowOf(row)?.title ?? ""}
-                  </Text>
-                  <Show when={rowOf(row)?.subtitle}>
-                    <Text {...sm()} color={c.mutedForeground} width={L.labelWidth - 3 * theme.spacing.sm} maxLines={1}>
-                      {rowOf(row)?.subtitle}
+                  <Box x={theme.spacing.sm} y={theme.spacing.sm} width={L.labelWidth - 3 * theme.spacing.sm} direction="column" gap={theme.spacing.xs}>
+                    <Text {...md()} color={c.foreground} width={L.labelWidth - 3 * theme.spacing.sm} maxLines={2}>
+                      {rowOf(row)?.title ?? ""}
                     </Text>
-                  </Show>
+                    <Show when={rowOf(row)?.subtitle}>
+                      <Text {...sm()} color={c.mutedForeground} width={L.labelWidth - 3 * theme.spacing.sm} maxLines={1}>
+                        {rowOf(row)?.subtitle}
+                      </Text>
+                    </Show>
+                  </Box>
                 </Box>
               )}
             </For>
@@ -824,7 +811,7 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
       <Box ref={target} x={gridX} y={gridY} width={gridW} height={gridH} clip>
         <Box x={-scrollX()} y={-scrollY()}>
           <Show when={today >= 0 && today < days}>
-            <Box x={todayX()} y={scrollY()} width={L.dayWidth} height={gridH} color={withAlpha(c.primary, 0.08)} />
+            <Box x={todayX()} y={scrollY()} width={L.dayWidth} height={gridH} color={withAlpha(c.primary, 0.05)} />
           </Show>
           <For each={shownDays()}>
             {(d) => <Box x={d * L.dayWidth} y={scrollY()} width={1} height={gridH} color={withAlpha(c.border, 0.6)} />}
