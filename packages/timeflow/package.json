@@ -1,0 +1,33 @@
+{
+  "name": "@tv-ui/timeflow",
+  "version": "0.0.0",
+  "description": "TimeFlow's components on tv-ui: a TV guide (EPG), later a calendar and a resource scheduler, driven by a remote, a pointer or a finger, on every tv-ui adapter.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rolldown -c rolldown.config.js && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@js-stack/timeflow": "workspace:*",
+    "@tv-ui/base": "*",
+    "@tv-ui/component": "*",
+    "@tv-ui/core": "*"
+  },
+  "peerDependencies": {
+    "solid-js": "^2.0.5"
+  }
+}

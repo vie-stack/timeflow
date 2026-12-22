@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "import", "jsx-a11y"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/coverage/**",
+    // vendor/tv-ui (and its vendor/stack) is another repository, linted there.
+    "vendor/**"
+  ],
+  "rules": {
+    // Solid refs: `let list!: Node` is assigned by `ref={list}`, which the linter cannot see.
+    "no-unassigned-vars": "off",
+    // Flags loop guards set outside the loop (a pressed node, a step direction).
+    "no-unmodified-loop-condition": "off",
+    // Inner names that repeat an outer one are the house style in closures and tests.
+    "no-shadow": "off",
+    // `[...list]` before a loop is a snapshot: the callbacks it runs can change the list.
+    "unicorn/no-useless-spread": "off",
+    // toSorted() is ES2023, missing on older TV browsers; sort() runs on fresh arrays.
+    "unicorn/no-array-sort": "off",
+    // toReversed() is ES2023, missing on older TV browsers; reverse() runs on fresh arrays.
+    "unicorn/no-array-reverse": "off",
+    // Solid components and tests keep their handlers beside the code that uses them.
+    "unicorn/consistent-function-scoping": "off",
+    // Side-effect imports are intended: CSS and the adapter's type augmentation.
+    "import/no-unassigned-import": "off",
+    // Cannot follow a computed key into a namespace.
+    "import/namespace": "off"
+  }
+}

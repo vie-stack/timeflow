@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      # @js-stack/renderer and @tv-ui/* are not on npm yet: build them from vendor/tv-ui first.
+      - run: pnpm vendor
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm license:check
+      # oxlint: fails on errors (correctness), not on warnings (suspicious).
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

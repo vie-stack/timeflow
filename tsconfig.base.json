@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "jsx": "preserve",
+    // Components compile JSX for tv-ui's renderer-agnostic runtime.
+    "jsxImportSource": "@tv-ui/base",
+    "declaration": true,
+    "skipLibCheck": true,
+    "isolatedModules": true
+  }
+}

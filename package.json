@@ -1,0 +1,27 @@
+{
+  "name": "timeflow",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "packageManager": "pnpm@10.10.0",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run --passWithNoTests",
+    "lint": "oxlint --ignore-pattern vendor",
+    "lint:fix": "oxlint --fix --ignore-pattern vendor",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "license:check": "node scripts/license-check.mjs"
+  },
+  "devDependencies": {
+    "@solidjs/compiler": "^2.0.4",
+    "oxlint": "1.97.0",
+    "prettier": "^3.10.2",
+    "rolldown": "^1.5.0",
+    "solid-js": "^2.0.5",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
+  }
+}

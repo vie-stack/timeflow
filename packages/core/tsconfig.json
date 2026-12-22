@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // No JSX and no UI framework here.
+  "include": ["src"]
+}

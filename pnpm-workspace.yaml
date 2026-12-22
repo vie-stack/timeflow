@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+  - apps/*
+
+# @js-stack/renderer and the @tv-ui packages are not on npm yet. Until they are, they come from the
+# vendor/tv-ui git submodule (pinned to a commit; its own vendor/stack holds @js-stack/renderer), built
+# there by `pnpm vendor`, and are linked in by name: the packages here depend on them by name, as they
+# will on npm, and read only their built dist. Once they are published, delete these lines.
+overrides:
+  "@js-stack/renderer": "link:vendor/tv-ui/vendor/stack/packages/renderer"
+  "@tv-ui/core": "link:vendor/tv-ui/packages/core"
+  "@tv-ui/base": "link:vendor/tv-ui/packages/base"
+  "@tv-ui/component": "link:vendor/tv-ui/packages/component"
+  "@tv-ui/app": "link:vendor/tv-ui/packages/app"
+  "@tv-ui/adapter-viestack": "link:vendor/tv-ui/packages/adapter-viestack"

@@ -1,0 +1,24 @@
+{
+  "name": "@js-stack/timeflow",
+  "version": "0.0.0",
+  "description": "TimeFlow's core: a timeline's time scale and zoom, schedule index, lanes, 2D windowing, range loading and remote-key focus moves. Framework-agnostic, no dependencies.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rolldown -c rolldown.config.js && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}
