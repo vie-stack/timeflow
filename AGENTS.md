@@ -8,16 +8,32 @@ TimeFlow is a timeline library for TV apps and the web: a TV guide (channels by 
 calendar and a resource scheduler on the same core. It is drawn on a canvas by tv-ui on
 `@js-stack/renderer`, driven by a remote control (arrow keys, OK, Back), with a mouse and a finger too.
 
-| Package              | Folder              | What it holds                                                                                                                                                                                                     |
-| -------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@js-stack/timeflow` | `packages/core`     | The framework-agnostic core: time scale and zoom, the schedule index, lane packing, 2D windowing, range loading, focus moves. Plain functions and plain data. It imports no UI framework, no DOM and no renderer. |
-| `@tv-ui/timeflow`    | `packages/timeflow` | The components, on the tv-ui kit (`@tv-ui/component`, Solid 2): the TV guide first. It draws only through the kit's host components, never a renderer of its own.                                                 |
+| Package              | Folder              | What it holds                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@js-stack/timeflow` | `packages/core`     | The framework-agnostic core: time scale, days (`days.ts`: local midnights, day indexes and spans that count a day one whatever its length, `parseDay`), the schedule index, lane packing and row layout (a header band per row: `rowLayout(lanes, laneHeight, header)`), 2D windowing, focus moves (`moveFocus` for a guide, `moveLaneFocus` for rows with lanes). Plain functions and plain data. It imports no UI framework, no DOM and no renderer. |
+| `@tv-ui/timeflow`    | `packages/timeflow` | The components, on the tv-ui kit (`@tv-ui/component`, Solid 2): the day timeline (`src/timeline`: `Timeline`, `TimelineSkeleton`, `timelineLayout`; also the subpath `./timeline`). It draws only through the kit's host components, never a renderer of its own.                                                                                                                                                                                      |
+
+The day timeline: one `Focusable` takes the keys (arrows through `moveLaneFocus`, OK `onSelect`; an arrow it
+cannot use returns `false`, so the list around it moves on), its ring is one box drawn with the kit's
+`imageRing` while it holds the focus and `useFocusVisible()` is true (the focused item keeps a `secondary`
+fill otherwise), and the scroll eases after the focus on the adapter's `frames` (at once under reduced
+motion). The pointer goes through the adapter's `gestureTarget` (drag both ways, a finger's moves resampled
+on the frames, a fling with core's `inertia`, a tap focusing an item and a second one choosing it, or
+choosing at once with `press="select"`, the wheel) and the focusable's `onHover` (the item under the mouse
+takes the kit's hover tint and `linkHoverColor` title; the timeline itself takes no hover look). Days are
+evenly spaced on the core's scale (a day `DAY` wide whatever its real length), the window snaps to weeks
+and four rows. Sizes left unset follow the theme's text (`timelineLayout`). Spec
+`packages/timeflow/src/timeline/Timeline.test.tsx` on tv-ui's headless `@tv-ui/adapter-test`.
 
 Other folders:
 
+- Apps that run TimeFlow from source (LinkFim vendors this repo as `vendor/timeflow` and aliases
+  `@js-stack/timeflow` and `@tv-ui/timeflow` to `packages/*/src`, its own tv-ui serving the `@tv-ui/*`
+  imports) need nothing built: keep every import of tv-ui by package name.
 - `vendor/tv-ui`: a git submodule of vie-stack/tv-ui (with its own `vendor/stack`, @js-stack/renderer).
   Neither the renderer nor the `@tv-ui/*` packages are on npm yet, so `pnpm vendor` builds them there and
-  `pnpm-workspace.yaml`'s `overrides` link each one by package name (`link:`). The packages here depend on
+  `pnpm-workspace.yaml`'s `overrides` link each one by package name (`link:`), `@tv-ui/adapter-test` (the
+  headless adapter of the component tests, source only) too. The packages here depend on
   them by name (`"@tv-ui/component": "*"`), never on a source path into `vendor/`, so the day they are
   published only the overrides go. To move to a newer tv-ui, check out the commit in `vendor/tv-ui`, run
   `git submodule update --init --recursive` and `pnpm vendor`, and commit the submodule.
@@ -61,9 +77,13 @@ pnpm build
 
 ## Conventions
 
-- One plain file per topic in `packages/core/src/<topic>.ts`, with `<topic>.test.ts` beside it, exported
-  from `src/index.ts`. Times are milliseconds since the epoch (`Time`); pixels are stage pixels.
+- One plain file per topic in `packages/core/src/<topic>.ts`, with `<topic>.test.ts` beside it (the first
+  modules share `core.test.ts`), exported from `src/index.ts`. Times are milliseconds since the epoch (`Time`); pixels are stage pixels.
 - Every exported function, type and prop has a JSDoc comment in plain sentences.
+- `@tv-ui/timeflow` reads the core from source when it typechecks (`paths` in `packages/timeflow/tsconfig.json`,
+  emptied by `tsconfig.build.json`, which reads the core's `dist`) and in Vitest (`alias` in
+  `vitest.config.js`), so `pnpm typecheck` and `pnpm test` need no build. Component tests are
+  `.test.tsx` on `@tv-ui/adapter-test` (`mount`, `host.key`).
 - Components follow tv-ui's conventions (its AGENTS.md, in `vendor/tv-ui`): never destructure props, read
   colors from the theme where they draw (a live theme), keep derived lists' identity.
 - Commit messages are short plain sentences, no `feat:` prefix, signed off (`git commit -s`, see

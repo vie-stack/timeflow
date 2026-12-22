@@ -105,7 +105,9 @@ describe("timeline", () => {
     };
     expect(titles().length).toBeGreaterThan(5);
     expect(titles().length).toBeLessThan(30);
-    const sk = await mount(() => <TimelineSkeleton {...base} />);
+    const sk = await mount(() => (
+      <TimelineSkeleton from={base.from} to={base.to} now={base.now} width={base.width} height={base.height} />
+    ));
     expect(sk.root.get("width")).toBe(1600);
   });
 });

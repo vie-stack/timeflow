@@ -7,9 +7,39 @@ resource scheduler on the same core. Drawn on a canvas by [tv-ui](https://github
 | Package              | What it holds                                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `@js-stack/timeflow` | The framework-agnostic core: time scale and zoom, schedule index, lanes, 2D windowing, range loading, focus moves. |
-| `@tv-ui/timeflow`    | The components on the tv-ui kit (Solid 2): the TV guide first.                                                     |
+| `@tv-ui/timeflow`    | The components on the tv-ui kit (Solid 2): a day timeline (`Timeline`) first, then the TV guide.                   |
 
-Status: early. The core and a TV guide are prototyped and benchmarked on the `bench/epg` branch.
+Status: early. The core and the day timeline are on `main`; a TV guide is prototyped and benchmarked on the
+`bench/epg` branch.
+
+## Day timeline
+
+`Timeline` (`@tv-ui/timeflow`, also `@tv-ui/timeflow/timeline`) lays items out on the days they touch: a
+ruler of days along the top with today marked, the rows' names in a column (or, with `labelWidth={0}`, in a
+band over each row, for a phone), and the items of a day that overlap stacked in lanes. It is one focusable:
+the arrows run along a lane and through the lanes and rows (Up and Down keep the day), OK chooses the
+focused item, and an arrow with nowhere to go goes on to the list around it. A mouse or a finger drags it
+both ways and flings it; the wheel scrolls it (along the days when its rows all show, or with Shift). Only
+the weeks and rows near the view are made.
+
+```tsx
+import { Timeline } from "@tv-ui/timeflow";
+
+<Timeline
+  rows={[{ id: "cinema", title: "In cinemas" }]}
+  items={[{ id: "m1", row: 0, start: release, end: release, title: "A movie", image: posterUrl }]}
+  from={today}
+  to={addDays(today, 90)}
+  width={1600}
+  height={640}
+  autofocus
+  onSelect={(item) => open(item.id)}
+/>;
+```
+
+`TimelineSkeleton` draws the same layout while the data is on its way. The core's day helpers
+(`startOfDay`, `addDays`, `dayIndex`, `daySpan`, `parseDay`) and lane moves (`moveLaneFocus`) work without
+it.
 
 ## Development
 

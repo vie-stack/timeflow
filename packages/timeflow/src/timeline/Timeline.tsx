@@ -371,7 +371,11 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
     // The view stays where it is; it shows the first focus once, at the start.
     if (!f && next?.item) {
       // Today a quarter of a day in from the view's start, unless the first item lies past the view.
-      tx = clamp(revealTime(next.item, sc, sc.toPx(from + Math.max(0, today) * DAY) - L.dayWidth / 4, gridW, L.margin), 0, maxX());
+      tx = clamp(
+        revealTime(next.item, sc, sc.toPx(from + Math.max(0, today) * DAY) - L.dayWidth / 4, gridW, L.margin),
+        0,
+        maxX(),
+      );
       ty = clamp(m.layout.top(next.row), 0, maxY());
       stop();
       put(tx, ty);
@@ -625,7 +629,10 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
   const c = theme.colors;
   // A poster's shape (2:3) as tall as the item, at most a third of a day's width, so a title beside it keeps
   // room for whole words; a narrower picture is centered top to bottom.
-  const pictureW = Math.min(Math.round(((L.laneHeight - 2 * L.gap - 2 * theme.spacing.xs) * 2) / 3), Math.round(L.dayWidth / 3));
+  const pictureW = Math.min(
+    Math.round(((L.laneHeight - 2 * L.gap - 2 * theme.spacing.xs) * 2) / 3),
+    Math.round(L.dayWidth / 3),
+  );
   const pictureH = Math.round((pictureW * 3) / 2);
   const radius = () => theme.radius.md;
 
@@ -648,14 +655,33 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
       const base = marked() ? c.secondary : c.surface;
       return isHovered() ? hoverTint(base, c.foreground, c.background, HOVER_FILL_TINT) : base;
     };
-    const small = () => ({ fontFamily: theme.typography.fontFamily, fontSize: theme.typography.sm.fontSize, lineHeight: theme.typography.sm.lineHeight });
+    const small = () => ({
+      fontFamily: theme.typography.fontFamily,
+      fontSize: theme.typography.sm.fontSize,
+      lineHeight: theme.typography.sm.lineHeight,
+    });
     return (
       <Box x={x()} y={y()} width={w()} height={h} radius={radius()} color={fill()} clip>
         <Show when={item().entry.image}>
-          {(src) => <Image src={src()} x={pad} y={Math.round((h - pictureH) / 2)} width={pictureW} height={pictureH} radius={theme.radius.sm} showFallback={false} />}
+          {(src) => (
+            <Image
+              src={src()}
+              x={pad}
+              y={Math.round((h - pictureH) / 2)}
+              width={pictureW}
+              height={pictureH}
+              radius={theme.radius.sm}
+              showFallback={false}
+            />
+          )}
         </Show>
         <Box x={textX()} y={pad + theme.spacing.xs} width={textW()} direction="column" gap={theme.spacing.xs}>
-          <Text {...small()} color={isHovered() ? linkHoverColor(theme) : c.foreground} width={textW()} maxLines={item().entry.subtitle ? 2 : 3}>
+          <Text
+            {...small()}
+            color={isHovered() ? linkHoverColor(theme) : c.foreground}
+            width={textW()}
+            maxLines={item().entry.subtitle ? 2 : 3}
+          >
             {item().entry.title}
           </Text>
           <Show when={item().entry.subtitle}>
@@ -791,12 +817,23 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
                   radius={theme.radius.md}
                   color={c.surface}
                 >
-                  <Box x={theme.spacing.sm} y={theme.spacing.sm} width={L.labelWidth - 3 * theme.spacing.sm} direction="column" gap={theme.spacing.xs}>
+                  <Box
+                    x={theme.spacing.sm}
+                    y={theme.spacing.sm}
+                    width={L.labelWidth - 3 * theme.spacing.sm}
+                    direction="column"
+                    gap={theme.spacing.xs}
+                  >
                     <Text {...md()} color={c.foreground} width={L.labelWidth - 3 * theme.spacing.sm} maxLines={2}>
                       {rowOf(row)?.title ?? ""}
                     </Text>
                     <Show when={rowOf(row)?.subtitle}>
-                      <Text {...sm()} color={c.mutedForeground} width={L.labelWidth - 3 * theme.spacing.sm} maxLines={1}>
+                      <Text
+                        {...sm()}
+                        color={c.mutedForeground}
+                        width={L.labelWidth - 3 * theme.spacing.sm}
+                        maxLines={1}
+                      >
                         {rowOf(row)?.subtitle}
                       </Text>
                     </Show>
