@@ -15,8 +15,9 @@ Status: early. The core and the day timeline are on `main`; a TV guide is protot
 ## Day timeline
 
 `Timeline` (`@tv-ui/timeflow`, also `@tv-ui/timeflow/timeline`) lays items out on the days they touch: a
-ruler of days along the top with today marked, the rows' names in a column (or, with `labelWidth={0}`, in a
-band over each row, for a phone), and the items of a day that overlap stacked in lanes. It is one focusable:
+ruler of days along the top with today marked, the rows' names in a narrow column (7 times the body text by
+default, each name at the top of its row, a line between rows; or, with `labelWidth={0}`, in a band over each
+row, for a phone), each row as tall as its stacked lanes, and the items of a day that overlap stacked in lanes. It is one focusable:
 the arrows run along a lane and through the lanes and rows (Up and Down keep the day), OK chooses the
 focused item, and an arrow with nowhere to go goes on to the list around it. A mouse or a finger drags it
 both ways and flings it; the wheel scrolls it (along the days when its rows all show, or with Shift). Only

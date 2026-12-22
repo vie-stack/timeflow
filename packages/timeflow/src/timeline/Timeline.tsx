@@ -121,7 +121,7 @@ export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
   dayWidth?: number;
   /** A lane's height (an item's, with its gap). Default: four lines of the small text and their padding. Read once. */
   laneHeight?: number;
-  /** The width of the column naming the rows; 0 puts each name in a band over its row instead (a phone). Default: 10 times the body text's size. Read once. */
+  /** The width of the column naming the rows; 0 puts each name in a band over its row instead (a phone). Default: 7 times the body text's size (a short name on one line, a show's on two or three). Read once. */
   labelWidth?: number;
   /** A day's texts on the ruler. Default: the platform's own short weekday and day, in `locale`. */
   dayText?: (day: Time) => DayText;
@@ -169,7 +169,7 @@ export interface TimelineLayout {
 /**
  * The layout a timeline with these sizes takes under `theme`. Unset sizes follow the theme's text, so a
  * phone's larger text gets wider days and taller lanes: a day 11 times the small text's size, a lane
- * four small lines and its padding, the names' column 10 times the body text's size.
+ * four small lines and its padding, the names' column 7 times the body text's size.
  */
 export function timelineLayout(
   theme: ThemeTokens,
@@ -177,7 +177,7 @@ export function timelineLayout(
 ): TimelineLayout {
   const { sm, md } = theme.typography;
   const gap = theme.spacing.xs;
-  const labelWidth = sizes.labelWidth ?? Math.round(md.fontSize * 10);
+  const labelWidth = sizes.labelWidth ?? Math.round(md.fontSize * 7);
   return {
     dayWidth: sizes.dayWidth ?? Math.round(sm.fontSize * 11),
     laneHeight: sizes.laneHeight ?? 4 * sm.lineHeight + 3 * theme.spacing.xs + 2 * gap,
@@ -804,41 +804,32 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
           {viewMonth()}
         </Text>
       </Box>
-      {/* The rows' names: a column at the left (each in a box as tall as its row). */}
+      {/* The rows' names: a column at the left, each name at the top of its row, beside its first lane's items. */}
       <Show when={L.labelWidth > 0}>
         <Box y={gridY} width={L.labelWidth} height={gridH} clip>
           <Box y={-scrollY()}>
             <For each={shownRows()}>
               {(row) => (
-                <Box
-                  y={model().layout.top(row) + L.gap}
-                  width={L.labelWidth - theme.spacing.sm}
-                  height={model().layout.height(row) - 2 * L.gap}
-                  radius={theme.radius.md}
-                  color={c.surface}
-                >
+                <>
+                  <Show when={row > 0}>
+                    <Box y={model().layout.top(row)} width={L.labelWidth} height={1} color={c.border} />
+                  </Show>
                   <Box
-                    x={theme.spacing.sm}
-                    y={theme.spacing.sm}
-                    width={L.labelWidth - 3 * theme.spacing.sm}
+                    y={model().layout.top(row) + L.gap + theme.spacing.xs}
+                    width={L.labelWidth - theme.spacing.md}
                     direction="column"
                     gap={theme.spacing.xs}
                   >
-                    <Text {...md()} color={c.foreground} width={L.labelWidth - 3 * theme.spacing.sm} maxLines={2}>
+                    <Text {...md()} color={c.foreground} width={L.labelWidth - theme.spacing.md} maxLines={3}>
                       {rowOf(row)?.title ?? ""}
                     </Text>
                     <Show when={rowOf(row)?.subtitle}>
-                      <Text
-                        {...sm()}
-                        color={c.mutedForeground}
-                        width={L.labelWidth - 3 * theme.spacing.sm}
-                        maxLines={1}
-                      >
+                      <Text {...sm()} color={c.mutedForeground} width={L.labelWidth - theme.spacing.md} maxLines={1}>
                         {rowOf(row)?.subtitle}
                       </Text>
                     </Show>
                   </Box>
-                </Box>
+                </>
               )}
             </For>
           </Box>
@@ -856,6 +847,14 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
           <Show when={today >= 0 && today < days}>
             <Box x={todayX()} y={scrollY()} width={2} height={gridH} color={c.primary} />
           </Show>
+          {/* A line between rows, under the items. */}
+          <For each={shownRows()}>
+            {(row) => (
+              <Show when={row > 0}>
+                <Box x={scrollX()} y={model().layout.top(row)} width={gridW} height={1} color={c.border} />
+              </Show>
+            )}
+          </For>
           {/* A band over each row with its name, held at the view's left as the days scroll. */}
           <Show when={L.band > 0}>
             <For each={shownRows()}>
@@ -990,13 +989,21 @@ export function TimelineSkeleton(props: TimelineSkeletonProps): Element {
         <For each={Array.from({ length: rows }, (_, r) => r)}>
           {(r) => (
             <>
+              <Show when={r > 0}>
+                <Box y={layout.top(r)} width={W} height={1} color={c.border} />
+              </Show>
               <Show when={L.labelWidth > 0}>
                 <Box
-                  y={layout.top(r) + L.gap}
-                  width={L.labelWidth - theme.spacing.sm}
-                  height={layout.height(r) - 2 * L.gap}
-                  radius={theme.radius.md}
-                  color={c.surface}
+                  y={
+                    layout.top(r) +
+                    L.gap +
+                    theme.spacing.xs +
+                    Math.round((theme.typography.md.lineHeight - theme.typography.md.fontSize) / 2)
+                  }
+                  width={Math.round((L.labelWidth - theme.spacing.md) * 0.7)}
+                  height={theme.typography.md.fontSize}
+                  radius={theme.radius.sm}
+                  color={skeletonColor(theme)}
                 />
               </Show>
               <Show when={L.band > 0}>

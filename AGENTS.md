@@ -22,7 +22,8 @@ on the frames, a fling with core's `inertia`, a tap focusing an item and a secon
 choosing at once with `press="select"`, the wheel) and the focusable's `onHover` (the item under the mouse
 takes the kit's hover tint and `linkHoverColor` title; the timeline itself takes no hover look). Days are
 evenly spaced on the core's scale (a day `DAY` wide whatever its real length), the window snaps to weeks
-and four rows. Sizes left unset follow the theme's text (`timelineLayout`). Spec
+and four rows. Sizes left unset follow the theme's text (`timelineLayout`): the names' column 7 times the body text, each name
+at the top of its row with no card behind it and a `border` line between rows, a row as tall as its stacked lanes. Spec
 `packages/timeflow/src/timeline/Timeline.test.tsx` on tv-ui's headless `@tv-ui/adapter-test`.
 
 Other folders:
