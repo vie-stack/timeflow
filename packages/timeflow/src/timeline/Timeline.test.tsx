@@ -112,6 +112,70 @@ describe("timeline", () => {
     expect(sk.root.get("width")).toBe(1600);
   });
 
+  it("bleed: the days scroll past its box on each side, its range and the focus kept to the box; beside the names' column only at its end", async () => {
+    type Node = Awaited<ReturnType<typeof mount>>["root"];
+    const walk = (n: Node, out: Node[] = []) => (out.push(n), n.children.forEach((c) => walk(c, out)), out);
+    // The clip boxes the timeline draws in (an item's own clip box, inside them, left out).
+    const clips = (n: Node, out: Node[] = []): Node[] => {
+      if (n.get("clip") === true) out.push(n);
+      else n.children.forEach((c) => clips(c, out));
+      return out;
+    };
+    // A phone's timeline: no names' column, 3 days of 200 in its 600-pixel box, 40 of bleed on each side.
+    let control: TimelineControl | undefined;
+    const { root } = await mount(() => (
+      <Timeline
+        {...base}
+        items={items}
+        width={600}
+        labelWidth={0}
+        dayWidth={200}
+        bleed={40}
+        control={(c) => (control = c)}
+      />
+    ));
+    // The ruler's and the days' clip boxes reach 40 past the box on each side.
+    expect(clips(root).map((n) => [n.get("x") ?? 0, n.get("width")])).toEqual([
+      [-40, 680],
+      [-40, 680],
+    ]);
+    // Their content starts at the box: the first day at its left edge at rest.
+    for (const c of clips(root)) expect(c.children[0]!.get("x")).toBe(40);
+    // The range is the box's: scrolled to its end, the last day ends at the box's right edge.
+    expect(control!.scroll().maxX).toBe(90 * 200 - 600);
+    // The fourth day, past the box, is drawn under the right bleed.
+    const texts = walk(root)
+      .map((n) => n.text)
+      .filter(Boolean);
+    expect(texts).toContain(String(new Date(day(3)).getDate()));
+    // The skeleton lays it out the same.
+    const sk = await mount(() => (
+      <TimelineSkeleton
+        from={base.from}
+        to={base.to}
+        now={base.now}
+        width={600}
+        height={700}
+        labelWidth={0}
+        dayWidth={200}
+        bleed={40}
+      />
+    ));
+    expect(clips(sk.root).map((n) => [n.get("x") ?? 0, n.get("width")])).toEqual([
+      [-40, 680],
+      [-40, 680],
+    ]);
+    // With a names' column the days never pass under it: only the end bleeds.
+    const named = await mount(() => (
+      <Timeline {...base} items={items} width={800} labelWidth={160} bleed={{ start: 40, end: 30 }} />
+    ));
+    expect(clips(named.root).map((n) => [n.get("x") ?? 0, n.get("width")])).toEqual([
+      [160, 670],
+      [0, 160],
+      [160, 670],
+    ]);
+  });
+
   describe("axis lock", () => {
     afterEach(() => vi.restoreAllMocks());
     // Many rows, so the timeline scrolls both ways.

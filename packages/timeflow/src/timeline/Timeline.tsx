@@ -127,6 +127,15 @@ export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
   laneHeight?: number;
   /** The width of the column naming the rows; 0 puts each name in a band over its row instead (a phone). Default: 7 times the body text's size (a short name on one line, a show's on two or three). Read once. */
   labelWidth?: number;
+  /**
+   * How far past its box, in stage pixels, the days scroll on each side: `start` at the left, `end` at the
+   * right (a number for both). The ruler's days and the items show that far beyond the box as they scroll
+   * past it, so a timeline placed inside a page's side inset runs under the inset to the screen's edges, as
+   * a row of cards does, while at rest the first day starts at the box and, scrolled to the end, the last
+   * day ends at it. The focused item is still brought inside the box. With a column of row names
+   * (`labelWidth` above 0) the days never pass under it: `start` is ignored. Default 0. Read once.
+   */
+  bleed?: TimelineBleed;
   /** A day's texts on the ruler. Default: the platform's own short weekday and day, in `locale`. */
   dayText?: (day: Time) => DayText;
   /** A month's name on the ruler, at its first day and at the view's start ("December 2026"). Default: the platform's, in `locale`. */
@@ -160,6 +169,15 @@ export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
   onFocusItem?: (item: E | undefined) => void;
   /** Called with the timeline's control once it is made. */
   control?: (control: TimelineControl<E>) => void;
+}
+
+/** The room a timeline's days scroll past its box on each side (`bleed`): a number for both. */
+export type TimelineBleed = number | { start?: number; end?: number };
+
+/** A timeline's bleed as numbers: `start` is 0 beside a column of row names, which the days never pass under. */
+export function bleedOf(bleed: TimelineBleed | undefined, labelWidth: number): { start: number; end: number } {
+  const b = typeof bleed === "number" ? { start: bleed, end: bleed } : (bleed ?? {});
+  return { start: labelWidth > 0 ? 0 : Math.max(0, b.start ?? 0), end: Math.max(0, b.end ?? 0) };
 }
 
 /** A timeline's layout, read once from its props and the theme: the timeline and its skeleton share it. */
@@ -255,6 +273,10 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
   const gridY = L.ruler;
   const gridW = W - gridX;
   const gridH = H - gridY;
+  // The room the days scroll past the box on each side: the clip boxes reach that far, the scroll's range stays the box's.
+  const bleed = untrack(() => bleedOf(props.bleed, L.labelWidth));
+  const clipX = gridX - bleed.start;
+  const clipW = gridW + bleed.start + bleed.end;
   // Evenly spaced days: a day is DAY wide on the core's scale whatever its real length.
   const sc = timeScale(from, L.dayWidth / (DAY / 60_000));
   const end = from + days * DAY;
@@ -320,7 +342,7 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
   const win = createMemo<DrawWindow>(
     () =>
       drawWindow(
-        { scrollX: scrollX(), scrollY: scrollY(), width: gridW, height: gridH },
+        { scrollX: scrollX() - bleed.start, scrollY: scrollY(), width: clipW, height: gridH },
         sc,
         model().layout,
         from,
@@ -497,7 +519,7 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
   // --- the pointer: hover, drag both ways, fling, tap, wheel ---
   /** The item under a point of the grid (the grid's own coordinates), if any. */
   const hit = (x: number, y: number): Placed<E> | undefined => {
-    if (x < 0 || y < 0 || x >= gridW || y >= gridH) return undefined;
+    if (x < -bleed.start || y < 0 || x >= gridW + bleed.end || y >= gridH) return undefined;
     const m = untrack(model);
     const cy = sy + y;
     const row = m.layout.rowAt(cy);
@@ -591,7 +613,8 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
     follow?.();
     follow = undefined;
     if (canceled) return;
-    if (!p.moved) return tap(hit(e.x, e.y));
+    // The point is the grid box's, which starts `bleed.start` before the days' box.
+    if (!p.moved) return tap(hit(e.x - bleed.start, e.y));
     const rested = clock() - p.xs[p.xs.length - 1]!.time > 50;
     // The fling goes on along the drag's axis alone.
     const vx = rested || p.axis === "y" || !p.axis ? 0 : -releaseVelocity(p.xs);
@@ -793,8 +816,8 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
       onHover={onHover}
     >
       {/* The ruler: the month, then each day's weekday and date; today's in the accent. */}
-      <Box x={gridX} width={gridW} height={L.ruler} clip>
-        <Box x={-scrollX()}>
+      <Box x={clipX} width={clipW} height={L.ruler} clip>
+        <Box x={bleed.start - scrollX()}>
           <For each={shownDays()}>
             {(d) => (
               <>
@@ -825,7 +848,7 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
             )}
           </For>
         </Box>
-        <Text {...md()} x={theme.spacing.sm} y={monthY} color={c.foreground} maxLines={1}>
+        <Text {...md()} x={bleed.start + theme.spacing.sm} y={monthY} color={c.foreground} maxLines={1}>
           {viewMonth()}
         </Text>
       </Box>
@@ -861,8 +884,8 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
         </Box>
       </Show>
       {/* The items, the day lines, today's column and the ring. */}
-      <Box ref={target} x={gridX} y={gridY} width={gridW} height={gridH} clip>
-        <Box x={-scrollX()} y={-scrollY()}>
+      <Box ref={target} x={clipX} y={gridY} width={clipW} height={gridH} clip>
+        <Box x={bleed.start - scrollX()} y={-scrollY()}>
           <Show when={today >= 0 && today < days}>
             <Box x={todayX()} y={scrollY()} width={L.dayWidth} height={gridH} color={withAlpha(c.primary, 0.05)} />
           </Show>
@@ -876,7 +899,13 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
           <For each={shownRows()}>
             {(row) => (
               <Show when={row > 0}>
-                <Box x={scrollX()} y={model().layout.top(row)} width={gridW} height={1} color={c.border} />
+                <Box
+                  x={scrollX() - bleed.start}
+                  y={model().layout.top(row)}
+                  width={clipW}
+                  height={1}
+                  color={c.border}
+                />
               </Show>
             )}
           </For>
@@ -929,6 +958,7 @@ export interface TimelineSkeletonProps {
   dayWidth?: number;
   laneHeight?: number;
   labelWidth?: number;
+  bleed?: TimelineBleed;
   dayText?: (day: Time) => DayText;
   monthText?: (day: Time) => string;
   locale?: string;
@@ -952,8 +982,8 @@ export function TimelineSkeleton(props: TimelineSkeletonProps): Element {
   const dayText = untrack(() => props.dayText ?? defaultDayText(props.locale));
   const monthText = untrack(() => props.monthText ?? defaultMonthText(props.locale));
   const gridW = W - L.labelWidth;
+  const bleed = untrack(() => bleedOf(props.bleed, L.labelWidth));
   const start = clamp(today, 0, days - 1);
-  const shown = Math.min(days - start, Math.ceil(gridW / L.dayWidth) + 1);
   const layout = rowLayout(
     Array.from({ length: rows }, () => lanes),
     L.laneHeight,
@@ -963,6 +993,9 @@ export function TimelineSkeleton(props: TimelineSkeletonProps): Element {
   const monthY = theme.spacing.xs;
   const weekY = monthY + theme.typography.md.lineHeight + theme.spacing.xs;
   const firstX = Math.max(0, Math.min(start * L.dayWidth - L.dayWidth / 4, days * L.dayWidth - gridW));
+  // The days that show at rest, in the box and the bleed on either side, as the timeline draws them.
+  const first = Math.max(0, Math.floor((firstX - bleed.start) / L.dayWidth));
+  const shown = Math.min(days - first, Math.ceil((firstX + gridW + bleed.end) / L.dayWidth) + 1 - first);
   const sm = {
     fontFamily: theme.typography.fontFamily,
     fontSize: theme.typography.sm.fontSize,
@@ -973,16 +1006,18 @@ export function TimelineSkeleton(props: TimelineSkeletonProps): Element {
     fontSize: theme.typography.md.fontSize,
     lineHeight: theme.typography.md.lineHeight,
   };
-  const dayList = Array.from({ length: shown }, (_, i) => start + i);
+  const dayList = Array.from({ length: shown }, (_, i) => first + i);
   // Items on every other day, alternating lanes: a timeline's look, not its data.
   const cells: { row: number; lane: number; day: number }[] = [];
   for (let r = 0; r < rows; r++)
     for (let i = 0; i < shown; i++)
-      if ((i + r) % 2 === 0) cells.push({ row: r, lane: (i >> 1) % lanes, day: start + i });
+      // Counted from the first day at rest, so the cells in the box are where they were without a bleed.
+      if ((((first + i - start + r) % 2) + 2) % 2 === 0)
+        cells.push({ row: r, lane: (Math.abs(first + i - start) >> 1) % lanes, day: first + i });
   return (
     <Box width={W} height={H}>
-      <Box x={L.labelWidth} width={gridW} height={L.ruler} clip>
-        <Box x={-firstX}>
+      <Box x={L.labelWidth - bleed.start} width={gridW + bleed.start + bleed.end} height={L.ruler} clip>
+        <Box x={bleed.start - firstX}>
           <For each={dayList}>
             {(d) => (
               <Box
@@ -1006,19 +1041,20 @@ export function TimelineSkeleton(props: TimelineSkeletonProps): Element {
             )}
           </For>
         </Box>
-        <Text {...md} x={theme.spacing.sm} y={monthY} color={c.foreground} maxLines={1}>
+        <Text {...md} x={bleed.start + theme.spacing.sm} y={monthY} color={c.foreground} maxLines={1}>
           {monthText(addDays(from, Math.floor(firstX / L.dayWidth)))}
         </Text>
       </Box>
-      <Box y={L.ruler} width={W} height={H - L.ruler} clip>
+      <Box x={-bleed.start} y={L.ruler} width={W + bleed.start + bleed.end} height={H - L.ruler} clip>
         <For each={Array.from({ length: rows }, (_, r) => r)}>
           {(r) => (
             <>
               <Show when={r > 0}>
-                <Box y={layout.top(r)} width={W} height={1} color={c.border} />
+                <Box y={layout.top(r)} width={W + bleed.start + bleed.end} height={1} color={c.border} />
               </Show>
               <Show when={L.labelWidth > 0}>
                 <Box
+                  x={bleed.start}
                   y={
                     layout.top(r) +
                     L.gap +
@@ -1033,7 +1069,7 @@ export function TimelineSkeleton(props: TimelineSkeletonProps): Element {
               </Show>
               <Show when={L.band > 0}>
                 <Box
-                  x={theme.spacing.sm}
+                  x={bleed.start + theme.spacing.sm}
                   y={layout.top(r) + Math.round((L.band - theme.typography.md.fontSize) / 2)}
                   width={Math.round(gridW * 0.35)}
                   height={theme.typography.md.fontSize}
@@ -1044,7 +1080,7 @@ export function TimelineSkeleton(props: TimelineSkeletonProps): Element {
             </>
           )}
         </For>
-        <Box x={L.labelWidth - firstX}>
+        <Box x={bleed.start + L.labelWidth - firstX}>
           <For each={cells}>
             {(cell) => (
               <Box

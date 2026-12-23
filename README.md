@@ -41,7 +41,12 @@ import { Timeline } from "@tv-ui/timeflow";
 />;
 ```
 
-`TimelineSkeleton` draws the same layout while the data is on its way. The core's day helpers
+A timeline placed inside a page's side inset can run to the screen's edges, as a row of cards does: with
+`bleed={inset}` (or `{ start, end }`) the days scroll that far past its box on each side, so what scrolls past
+shows under the inset, while at rest the first day starts at the box and, scrolled to its end, the last day
+ends at it; the focused item is still brought inside the box. Beside a column of names only the end bleeds.
+
+`TimelineSkeleton` draws the same layout while the data is on its way (it takes the same `bleed`). The core's day helpers
 (`startOfDay`, `addDays`, `dayIndex`, `daySpan`, `parseDay`) and lane moves (`moveLaneFocus`) work without
 it.
 
