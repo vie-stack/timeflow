@@ -10,3 +10,4 @@ export * from "./schedule";
 export * from "./lanes";
 export * from "./window";
 export * from "./navigation";
+export * from "./axis-lock";

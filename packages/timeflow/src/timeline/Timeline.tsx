@@ -4,6 +4,7 @@
 // focus with the core's lane moves (Up and Down keep the day), the ring is one box tight around the
 // focused item, and the scroll eases after it on the adapter's frames. A finger or the mouse drags it
 // both ways and flings it; the wheel scrolls it (along the days when the rows all show, or with Shift).
+// Each gesture scrolls one axis (`axisLock`): the one its first movement takes, until it ends.
 // Only the rows and the weeks near the view are made: a scroll moves one box a frame, and items are
 // made or dropped a week at a time.
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack, type Element } from "solid-js";
@@ -47,7 +48,10 @@ import {
   sameWindow,
   startOfDay,
   addDays,
+  chooseAxis,
   timeScale,
+  wheelAxisLock,
+  type Axis,
   type Direction,
   type DrawWindow,
   type Schedule,
@@ -143,6 +147,13 @@ export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
    * and actions beside the timeline; `"select"` chooses it at once. OK always chooses the focused item.
    */
   press?: "focus" | "select";
+  /**
+   * Each drag, fling and wheel gesture scrolls one axis: the one its first movement takes (the larger,
+   * once it clearly leads), until the finger or the button lifts, or the wheel rests (a trackpad's
+   * momentum included), so a swipe along the days never moves the rows and the other way round. Shift
+   * with the wheel still goes along the days. `false` lets a gesture move both. Default `true`. Read once.
+   */
+  axisLock?: boolean;
   /** Called with the item OK, a click or a tap chose. */
   onSelect?: (item: E) => void;
   /** Called when the focus moves to another item (also when the data's first item gets it). */
@@ -517,18 +528,25 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
     xs: DragSample[];
     ys: DragSample[];
     moved: boolean;
+    /** The axis this gesture scrolls; `"both"` without the lock; undefined until its movement tells. */
+    axis: Axis | "both" | undefined;
   }
+  const locks = untrack(() => props.axisLock) !== false;
+  const wheelLock = wheelAxisLock();
   let press: Press | undefined;
   let follow: (() => void) | undefined;
   const clock = () => performance.now();
   const dragTo = (p: Press, x: number, y: number) => {
-    tx = clamp(p.sx0 - (x - p.x0), 0, maxX());
-    ty = clamp(p.sy0 - (y - p.y0), 0, maxY());
+    p.axis ??= chooseAxis(x - p.x0, y - p.y0);
+    if (!p.axis) return;
+    tx = p.axis === "y" ? p.sx0 : clamp(p.sx0 - (x - p.x0), 0, maxX());
+    ty = p.axis === "x" ? p.sy0 : clamp(p.sy0 - (y - p.y0), 0, maxY());
     put(tx, ty);
   };
   const onDown = (e: HostGesturePointer) => {
     if (press) return false;
     stop();
+    wheelLock.reset();
     const t = clock();
     press = {
       id: e.id,
@@ -540,6 +558,7 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
       xs: [{ time: t, at: e.x }],
       ys: [{ time: t, at: e.y }],
       moved: false,
+      axis: locks ? undefined : "both",
     };
     if (press.touch)
       follow = frames(() => {
@@ -574,8 +593,9 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
     if (canceled) return;
     if (!p.moved) return tap(hit(e.x, e.y));
     const rested = clock() - p.xs[p.xs.length - 1]!.time > 50;
-    const vx = rested ? 0 : -releaseVelocity(p.xs);
-    const vy = rested ? 0 : -releaseVelocity(p.ys);
+    // The fling goes on along the drag's axis alone.
+    const vx = rested || p.axis === "y" || !p.axis ? 0 : -releaseVelocity(p.xs);
+    const vy = rested || p.axis === "x" || !p.axis ? 0 : -releaseVelocity(p.ys);
     if ((!vx && !vy) || untrack(reduced)) return;
     const tauG = p.touch ? TOUCH_INERTIA_TIME : INERTIA_TIME;
     const gx = vx ? inertia(vx, sx, tauG) : undefined;
@@ -598,8 +618,13 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
     stop();
     // The wheel runs along the days when it has nowhere to go down the rows, or with Shift.
     const across = e.shift || maxY() === 0;
-    const dx = e.deltaX || (across ? e.deltaY : 0);
-    const dy = across && !e.deltaX ? 0 : e.deltaY;
+    let dx = e.deltaX || (across ? e.deltaY : 0);
+    let dy = across && !e.deltaX ? 0 : e.deltaY;
+    if (locks) {
+      ({ dx, dy } = wheelLock.wheel(dx, dy, clock()));
+      // Its first small deltas are kept until they tell the axis: the timeline takes them meanwhile.
+      if (!wheelLock.axis()) return true;
+    }
     const x = sx;
     const y = sy;
     put(sx + dx, sy + dy);
