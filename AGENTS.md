@@ -24,7 +24,10 @@ first movement takes, by core's `chooseAxis` and `wheelAxisLock`, until it lifts
 `axisLock` on by default) and the focusable's `onHover` (the item under the mouse
 takes the kit's hover tint and `linkHoverColor` title; the timeline itself takes no hover look). Days are
 evenly spaced on the core's scale (a day `DAY` wide whatever its real length), the window snaps to weeks
-and four rows. Sizes left unset follow the theme's text (`timelineLayout`): the names' column 7 times the body text, each name
+and four rows. `bleed` (a number, or `{ start, end }`) lets the days scroll past the box on each side: the ruler's
+and the days' clip boxes reach that far and the drawn window with them, the scroll's range, the reveal of the
+focused item and the box's own layout stay the box's (a page puts it inside its inset and the days run under the
+inset to the screen's edges); with a names' column only `end` applies, and the skeleton takes it too. Sizes left unset follow the theme's text (`timelineLayout`): the names' column 7 times the body text, each name
 at the top of its row with no card behind it and a `border` line between rows, a row as tall as its stacked lanes. Spec
 `packages/timeflow/src/timeline/Timeline.test.tsx` on tv-ui's headless `@tv-ui/adapter-test`.
 
