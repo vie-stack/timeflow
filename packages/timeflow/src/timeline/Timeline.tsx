@@ -79,11 +79,11 @@ export interface TimelineEntry {
   /** When it starts and ends (epoch ms); it takes every day it touches, a moment (`end === start`) its day. */
   start: Time;
   end: Time;
-  /** Its title (two lines at most). */
+  /** Its title: three lines at most, two with a subtitle; a word wider than the item's text is cut between characters. */
   title: string;
-  /** A line under the title. */
+  /** A line under the title, in the muted color (a year, a genre, an episode's name). */
   subtitle?: string;
-  /** A picture at its left, as tall as the item (a poster: 2:3). */
+  /** A picture at its left (a poster: 2:3), as tall as the item less its padding (`itemPadding`), at most a third of a day wide. */
   image?: string;
 }
 
@@ -217,6 +217,12 @@ export function timelineLayout(
     margin: theme.spacing.lg,
   };
 }
+
+/**
+ * An item's padding, the same on every side (`spacing.sm`): around its picture, between the picture and the
+ * text, and after the text, which wraps inside it.
+ */
+export const itemPadding = (theme: ThemeTokens): number => theme.spacing.sm;
 
 /** The platform's date texts, with a plain fallback where `Intl` is missing or refuses the locale. */
 function intlText(
@@ -675,12 +681,12 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
 
   // --- looks ---
   const c = theme.colors;
-  // A poster's shape (2:3) as tall as the item, at most a third of a day's width, so a title beside it keeps
-  // room for whole words; a narrower picture is centered top to bottom.
-  const pictureW = Math.min(
-    Math.round(((L.laneHeight - 2 * L.gap - 2 * theme.spacing.xs) * 2) / 3),
-    Math.round(L.dayWidth / 3),
-  );
+  // The item's padding, the same on every side: around the picture, between it and the text, after the text.
+  const pad = itemPadding(theme);
+  // A poster's shape (2:3) as tall as the item's inside, at most a third of a day's width, so a title beside it
+  // keeps room for whole words; a narrower picture is centered top to bottom.
+  const itemH = L.laneHeight - 2 * L.gap;
+  const pictureW = Math.min(Math.round(((itemH - 2 * pad) * 2) / 3), Math.round(L.dayWidth / 3));
   const pictureH = Math.round((pictureW * 3) / 2);
   const radius = () => theme.radius.md;
 
@@ -690,11 +696,10 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
     const x = () => sc.toPx(item().start) + L.gap;
     const w = () => sc.width(item().end - item().start) - 2 * L.gap;
     const y = () => model().layout.top(item().row) + L.band + (item().lane ?? 0) * L.laneHeight + L.gap;
-    const h = L.laneHeight - 2 * L.gap;
-    const pad = theme.spacing.xs;
+    const h = itemH;
     const hasPicture = () => !!item().entry.image;
-    const textX = () => (hasPicture() ? pad + pictureW + theme.spacing.sm : theme.spacing.sm);
-    const textW = () => Math.max(0, w() - textX() - theme.spacing.sm);
+    const textX = () => (hasPicture() ? pad + pictureW + pad : pad);
+    const textW = () => Math.max(0, w() - textX() - pad);
     const isHovered = () => hovered() === item().id;
     // The item the focus is on shows the ring while the timeline holds the focus with its look showing,
     // and a step lighter fill otherwise, so the item an app shows beside the timeline stays marked.
@@ -723,7 +728,16 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
             />
           )}
         </Show>
-        <Box x={textX()} y={pad + theme.spacing.xs} width={textW()} direction="column" gap={theme.spacing.xs}>
+        {/* The title and its line under it, inside the padding and centered top to bottom in the item. */}
+        <Box
+          x={textX()}
+          y={pad}
+          width={textW()}
+          height={h - 2 * pad}
+          direction="column"
+          justify="center"
+          gap={theme.spacing.xs}
+        >
           <Text
             {...small()}
             color={isHovered() ? linkHoverColor(theme) : c.foreground}
@@ -733,7 +747,7 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
             {item().entry.title}
           </Text>
           <Show when={item().entry.subtitle}>
-            <Text {...small()} color={c.mutedForeground} width={textW()} maxLines={2}>
+            <Text {...small()} color={c.mutedForeground} width={textW()} maxLines={1}>
               {item().entry.subtitle}
             </Text>
           </Show>
