@@ -136,15 +136,15 @@ describe("timeline", () => {
     expect(column.get("height")).toBe(h - 2 * pad);
     expect(column.get("justify")).toBe("center");
     expect(title.get("width")).toBe(column.get("width"));
-    expect(title.get("maxLines")).toBe(2);
+    expect(title.props.maxLines).toBe(2);
     const line = find("2026")!;
     expect(line.parent).toBe(column);
-    expect(line.get("maxLines")).toBe(1);
+    expect(line.props.maxLines).toBe(1);
 
     // Without a picture the text starts `pad` in, and has three lines.
     const plain = find("No poster")!;
     expect(plain.parent!.get("x")).toBe(pad);
-    expect(plain.get("maxLines")).toBe(3);
+    expect(plain.props.maxLines).toBe(3);
   });
 
   it("draws only the weeks near the view, and the skeleton lays the ruler out the same", async () => {
