@@ -13,3 +13,5 @@ overrides:
   "@tv-ui/component": "link:vendor/tv-ui/packages/component"
   "@tv-ui/app": "link:vendor/tv-ui/packages/app"
   "@tv-ui/adapter-viestack": "link:vendor/tv-ui/packages/adapter-viestack"
+  # The headless adapter for component tests (source only, never built or published).
+  "@tv-ui/adapter-test": "link:vendor/tv-ui/packages/adapter-test"

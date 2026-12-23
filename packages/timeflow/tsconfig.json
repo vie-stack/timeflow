@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The core from source, so typecheck needs no build first; tsconfig.build.json reads its dist.
+    "paths": { "@js-stack/timeflow": ["../core/src/index.ts"] }
+  },
   "include": ["src"]
 }

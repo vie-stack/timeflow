@@ -11,6 +11,7 @@ overrides:
   '@tv-ui/component': link:vendor/tv-ui/packages/component
   '@tv-ui/app': link:vendor/tv-ui/packages/app
   '@tv-ui/adapter-viestack': link:vendor/tv-ui/packages/adapter-viestack
+  '@tv-ui/adapter-test': link:vendor/tv-ui/packages/adapter-test
 
 importers:
 
@@ -19,6 +20,9 @@ importers:
       '@solidjs/compiler':
         specifier: ^2.0.4
         version: 2.0.5
+      '@tv-ui/adapter-test':
+        specifier: link:vendor/tv-ui/packages/adapter-test
+        version: link:vendor/tv-ui/packages/adapter-test
       oxlint:
         specifier: 1.97.0
         version: 1.97.0

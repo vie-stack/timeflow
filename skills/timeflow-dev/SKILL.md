@@ -35,7 +35,14 @@ A new `@tv-ui/*` package used here needs a line in `pnpm-workspace.yaml`'s `over
 
 ## Add a component
 
-In `packages/timeflow/src/<name>/`, on `@tv-ui/component`'s host components. Focus: one ring, outer and
-tight, no scale. An optional part goes behind a subpath in `package.json`'s `exports`.
+In `packages/timeflow/src/<name>/` (`Name.tsx`, `index.ts`, `Name.test.tsx`), on `@tv-ui/component`'s
+host components, exported from `src/index.ts` and as the subpath `./<name>` in `package.json`'s `exports`.
+Focus: one ring, outer and tight (`imageRing`), no scale, drawn only while `useFocusVisible()`. A component
+that takes the arrows itself (the day timeline) returns `false` for one it cannot use, so the list around it
+moves on. Read sizes that the screen gives once (`untrack`, "Read once." in the JSDoc), colors and texts
+where they draw (a live theme, a language switch in place). Test on `@tv-ui/adapter-test`: `mount(() => …,
+host)`, `host.key("down")`, `host.focused()`, `host.spoken`. The day timeline (`src/timeline/Timeline.tsx`)
+is the model: one Focusable for the keys, a `gestureTarget` for drag, fling and wheel, the core's window
+for what is made.
 
 Before a PR: `pnpm format:check && pnpm license:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
