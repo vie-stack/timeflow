@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { HostGestureTarget } from "@tv-ui/base";
 import { createTestHost, mount } from "@tv-ui/adapter-test";
 import { List, Focusable } from "@tv-ui/component";
 import { Timeline, TimelineSkeleton, type TimelineControl, type TimelineEntry } from "./Timeline";
@@ -109,5 +110,112 @@ describe("timeline", () => {
       <TimelineSkeleton from={base.from} to={base.to} now={base.now} width={base.width} height={base.height} />
     ));
     expect(sk.root.get("width")).toBe(1600);
+  });
+
+  describe("axis lock", () => {
+    afterEach(() => vi.restoreAllMocks());
+    // Many rows, so the timeline scrolls both ways.
+    const manyRows = Array.from({ length: 20 }, (_, i) => ({ id: i, title: `Row ${i}` }));
+    const spread: TimelineEntry[] = manyRows.map((r, i) => ({
+      id: `i${i}`,
+      row: i,
+      start: day(i),
+      end: day(i),
+      title: `Item ${i}`,
+    }));
+    const setup = async (axisLock?: boolean) => {
+      const host = createTestHost();
+      let gesture: HostGestureTarget | undefined;
+      Object.assign(host, {
+        gestureTarget: (_node: unknown, t: HostGestureTarget) => {
+          gesture = t;
+          return () => {};
+        },
+      });
+      vi.spyOn(performance, "now").mockImplementation(() => host.time);
+      let control: TimelineControl | undefined;
+      await mount(
+        () => <Timeline {...base} rows={manyRows} items={spread} axisLock={axisLock} control={(c) => (control = c)} />,
+        host,
+      );
+      const scroll = () => control!.scroll();
+      expect(scroll().maxX).toBeGreaterThan(0);
+      expect(scroll().maxY).toBeGreaterThan(0);
+      const wheel = (deltaX: number, deltaY: number, shift = false) => {
+        host.advance(16);
+        gesture!.onWheel!({ x: 400, y: 300, deltaX, deltaY, shift, ctrl: false, alt: false, meta: false });
+      };
+      const pointer = (x: number, y: number, pointerType: "mouse" | "touch") => ({ id: 1, x, y, pointerType });
+      return { host, gesture: () => gesture!, scroll, wheel, pointer, control: () => control! };
+    };
+
+    it("a mouse drag that starts along the days moves the days alone, however it turns", async () => {
+      const { host, gesture, scroll, pointer } = await setup();
+      const g = gesture();
+      g.onDown!(pointer(800, 400, "mouse"));
+      host.advance(16);
+      g.onMove!(pointer(780, 397, "mouse"));
+      host.advance(16);
+      g.onMove!(pointer(700, 300, "mouse"));
+      expect(scroll().x).toBe(100);
+      expect(scroll().y).toBe(0);
+      host.advance(200);
+      g.onUp!(pointer(700, 300, "mouse"), false);
+      // A new drag chooses again: this one down the rows.
+      g.onDown!(pointer(700, 400, "mouse"));
+      host.advance(16);
+      g.onMove!(pointer(690, 340, "mouse"));
+      host.advance(16);
+      g.onMove!(pointer(640, 300, "mouse"));
+      expect(scroll().x).toBe(100);
+      expect(scroll().y).toBe(100);
+      g.onUp!(pointer(640, 300, "mouse"), true);
+    });
+
+    it("a diagonal touch flick moves one axis, and so does its fling", async () => {
+      const { host, gesture, scroll, pointer } = await setup();
+      const g = gesture();
+      g.onDown!(pointer(800, 600, "touch"));
+      for (let i = 1; i <= 6; i++) {
+        host.advance(16);
+        g.onMove!(pointer(800 - i * 30, 600 - i * 22, "touch"));
+      }
+      host.advance(16);
+      expect(scroll().x).toBeGreaterThan(0);
+      expect(scroll().y).toBe(0);
+      g.onUp!(pointer(620, 468, "touch"), false);
+      const x = scroll().x;
+      host.advance(1000);
+      expect(scroll().x).toBeGreaterThan(x);
+      expect(scroll().y).toBe(0);
+    });
+
+    it("a trackpad swipe keeps its axis through its momentum, a rest starts a new gesture, and Shift goes along the days", async () => {
+      const { host, scroll, wheel } = await setup();
+      wheel(0, 3);
+      wheel(1, 6);
+      wheel(2, 8);
+      expect(scroll().y).toBe(17);
+      // Turning sideways, and the momentum tail after the fingers lift: the rows alone.
+      wheel(30, 10);
+      for (let i = 0; i < 20; i++) wheel(4, 2);
+      expect(scroll().x).toBe(0);
+      expect(scroll().y).toBe(67);
+      host.advance(300);
+      wheel(40, 2);
+      expect(scroll().x).toBe(40);
+      expect(scroll().y).toBe(67);
+      host.advance(300);
+      // A mouse wheel with Shift: along the days.
+      wheel(0, 100, true);
+      expect(scroll().x).toBe(140);
+      expect(scroll().y).toBe(67);
+    });
+
+    it("axisLock={false} lets a gesture move both axes", async () => {
+      const { scroll, wheel } = await setup(false);
+      wheel(30, 20);
+      expect(scroll()).toMatchObject({ x: 30, y: 20 });
+    });
   });
 });

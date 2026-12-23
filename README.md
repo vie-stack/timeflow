@@ -20,7 +20,10 @@ default, each name at the top of its row, a line between rows; or, with `labelWi
 row, for a phone), each row as tall as its stacked lanes, and the items of a day that overlap stacked in lanes. It is one focusable:
 the arrows run along a lane and through the lanes and rows (Up and Down keep the day), OK chooses the
 focused item, and an arrow with nowhere to go goes on to the list around it. A mouse or a finger drags it
-both ways and flings it; the wheel scrolls it (along the days when its rows all show, or with Shift). Only
+both ways and flings it; the wheel scrolls it (along the days when its rows all show, or with Shift).
+Each gesture scrolls one axis, the one its first movement takes, until the finger or the button lifts or the
+wheel rests, a trackpad's momentum included: a swipe along the days never moves the rows (`axisLock={false}`
+lets it move both). Only
 the weeks and rows near the view are made.
 
 ```tsx
