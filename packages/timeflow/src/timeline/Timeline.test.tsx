@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostGestureTarget } from "@tv-ui/base";
 import { createTestHost, mount } from "@tv-ui/adapter-test";
 import { List, Focusable } from "@tv-ui/component";
-import { Timeline, TimelineSkeleton, type TimelineControl, type TimelineEntry } from "./Timeline";
+import { darkTheme } from "@tv-ui/component";
+import { Timeline, TimelineSkeleton, itemPadding, timelineLayout, type TimelineControl, type TimelineEntry } from "./Timeline";
 
 const day = (d: number) => new Date(2026, 11, 22 + d).getTime();
 const rows = [
@@ -84,6 +85,59 @@ describe("timeline", () => {
     host.advance(16);
     expect(control!.focused()?.id).toBe("c");
     expect(control!.focused()?.title).toBe("Charlie (vi)");
+  });
+
+  it("an item keeps the same padding on every side, its text wrapped inside it and centered top to bottom", async () => {
+    const withLine: TimelineEntry[] = [
+      { id: "c", row: 0, start: day(0), end: day(0), title: "CoComelon: The Movie", subtitle: "2026", image: "c.jpg" },
+      { id: "d", row: 0, start: day(1), end: day(1), title: "No poster" },
+    ];
+    const { root } = await mount(() => <Timeline {...base} items={withLine} />);
+    type N = typeof root;
+    const find = (text: string): N | undefined => {
+      let out: N | undefined;
+      const walk = (n: N) => {
+        // A cut text holds its line breaks and ends with an ellipsis: found by its start.
+        if (typeof n.text === "string" && n.text.replace(/\s+/g, " ").startsWith(text)) out = n;
+        n.children.forEach(walk);
+      };
+      walk(root);
+      return out;
+    };
+    const L = timelineLayout(darkTheme);
+    const pad = itemPadding(darkTheme);
+    const h = L.laneHeight - 2 * L.gap;
+    const w = L.dayWidth - 2 * L.gap;
+
+    const title = find("CoComelon")!;
+    const column = title.parent!;
+    const item = column.parent!;
+    expect(item.get("width")).toBeCloseTo(w, 5);
+    expect(item.get("height")).toBe(h);
+    const picture = item.children.find((n) => n !== column)!;
+    const pw = picture.get("width") as number;
+    const ph = picture.get("height") as number;
+    // The picture: `pad` from the item's left, at least `pad` above and below it, centered.
+    expect(picture.get("x")).toBe(pad);
+    expect(picture.get("y")).toBe(Math.round((h - ph) / 2));
+    expect(picture.get("y") as number).toBeGreaterThanOrEqual(pad);
+    expect(h - (picture.get("y") as number) - ph).toBeGreaterThanOrEqual(pad);
+    // The text: `pad` after the picture and before the item's right edge, centered in the item's inside.
+    expect(column.get("x")).toBe(pad + pw + pad);
+    expect((column.get("x") as number) + (column.get("width") as number) + pad).toBeCloseTo(w, 5);
+    expect(column.get("y")).toBe(pad);
+    expect(column.get("height")).toBe(h - 2 * pad);
+    expect(column.get("justify")).toBe("center");
+    expect(title.get("width")).toBe(column.get("width"));
+    expect(title.get("maxLines")).toBe(2);
+    const line = find("2026")!;
+    expect(line.parent).toBe(column);
+    expect(line.get("maxLines")).toBe(1);
+
+    // Without a picture the text starts `pad` in, and has three lines.
+    const plain = find("No poster")!;
+    expect(plain.parent!.get("x")).toBe(pad);
+    expect(plain.get("maxLines")).toBe(3);
   });
 
   it("draws only the weeks near the view, and the skeleton lays the ruler out the same", async () => {
