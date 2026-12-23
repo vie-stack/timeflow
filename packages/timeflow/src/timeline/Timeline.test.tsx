@@ -3,7 +3,14 @@ import type { HostGestureTarget } from "@tv-ui/base";
 import { createTestHost, mount } from "@tv-ui/adapter-test";
 import { List, Focusable } from "@tv-ui/component";
 import { darkTheme } from "@tv-ui/component";
-import { Timeline, TimelineSkeleton, itemPadding, timelineLayout, type TimelineControl, type TimelineEntry } from "./Timeline";
+import {
+  Timeline,
+  TimelineSkeleton,
+  itemPadding,
+  timelineLayout,
+  type TimelineControl,
+  type TimelineEntry,
+} from "./Timeline";
 
 const day = (d: number) => new Date(2026, 11, 22 + d).getTime();
 const rows = [
