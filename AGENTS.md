@@ -30,7 +30,8 @@ focused item and the box's own layout stay the box's (a page puts it inside its 
 inset to the screen's edges); with a names' column only `end` applies, and the skeleton takes it too. Sizes left unset follow the theme's text (`timelineLayout`): the names' column 7 times the body text, each name
 at the top of its row with no card behind it and a `border` line between rows, a row as tall as its stacked lanes. An item keeps `itemPadding` (`spacing.sm`) on every side: its picture at its left (2:3, at most a
 third of a day wide, centered top to bottom), then its title (three lines, two over a `subtitle`, a word wider than the column cut
-between characters by the kit's `truncate`) and its subtitle (one muted line), centered top to bottom in what is left. Spec
+between characters by the kit's `truncate`; an app draws it itself with `itemTitle`, given the text, its room, color and `active`:
+focused with the look showing, or under the mouse, as a card's scrolling title) and its subtitle (one muted line), centered top to bottom in what is left. Spec
 `packages/timeflow/src/timeline/Timeline.test.tsx` on tv-ui's headless `@tv-ui/adapter-test`.
 
 Other folders:

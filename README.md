@@ -46,6 +46,10 @@ A timeline placed inside a page's side inset can run to the screen's edges, as a
 shows under the inset, while at rest the first day starts at the box and, scrolled to its end, the last day
 ends at it; the focused item is still brought inside the box. Beside a column of names only the end bleeds.
 
+`itemTitle` draws an item's title in place of the cut text: it gets the text, its `width` and `lines`, the `color` and
+`active` (the item is focused with its look showing, or under the mouse), so a long title can scroll while active, as a
+card's `titleMarquee()` does.
+
 `TimelineSkeleton` draws the same layout while the data is on its way (it takes the same `bleed`). The core's day helpers
 (`startOfDay`, `addDays`, `dayIndex`, `daySpan`, `parseDay`) and lane moves (`moveLaneFocus`) work without
 it.
