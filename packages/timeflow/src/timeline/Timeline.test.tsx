@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostGestureTarget } from "@tv-ui/base";
 import { createTestHost, mount } from "@tv-ui/adapter-test";
-import { List, Focusable } from "@tv-ui/component";
+import { createSignal } from "solid-js";
+import { List, Focusable, Text } from "@tv-ui/component";
 import { darkTheme } from "@tv-ui/component";
 import {
   Timeline,
@@ -10,6 +11,7 @@ import {
   timelineLayout,
   type TimelineControl,
   type TimelineEntry,
+  type TimelineItemTitle,
 } from "./Timeline";
 
 const day = (d: number) => new Date(2026, 11, 22 + d).getTime();
@@ -83,7 +85,6 @@ describe("timeline", () => {
   it("keeps the focus on the same item when the data comes again as new objects", async () => {
     const host = createTestHost();
     let control: TimelineControl | undefined;
-    const { createSignal } = await import("solid-js");
     const [data, setData] = createSignal<readonly TimelineEntry[]>(items);
     await mount(() => <Timeline {...base} items={data()} autofocus control={(c) => (control = c)} />, host);
     host.key("right");
@@ -145,6 +146,35 @@ describe("timeline", () => {
     const plain = find("No poster")!;
     expect(plain.parent!.get("x")).toBe(pad);
     expect(plain.props.maxLines).toBe(3);
+  });
+
+  it("itemTitle draws each item's title, active on the focused item alone, and follows new data in place", async () => {
+    const [data, setData] = createSignal<TimelineEntry[]>(items);
+    let made = 0;
+    const seen = new Map<string, TimelineItemTitle>();
+    const { host } = await mount(() => (
+      <Timeline
+        {...base}
+        items={data()}
+        autofocus
+        itemTitle={(title) => {
+          made++;
+          seen.set(title.text, title);
+          return <Text width={title.width}>{(title.active ? "> " : "") + title.text}</Text>;
+        }}
+      />
+    ));
+    const active = () => [...seen.values()].filter((t) => t.active).map((t) => t.text);
+    expect(active()).toEqual(["Alpha"]);
+    expect(seen.get("Alpha")!.lines).toBe(3);
+    host.key("down");
+    host.advance(400);
+    expect(active()).toEqual(["Bravo"]);
+    const count = made;
+    setData(items.map((i) => ({ ...i, title: i.title + " (vi)" })));
+    host.advance(16);
+    expect(active()).toEqual(["Bravo (vi)"]);
+    expect(made).toBe(count);
   });
 
   it("draws only the weeks near the view, and the skeleton lays the ruler out the same", async () => {

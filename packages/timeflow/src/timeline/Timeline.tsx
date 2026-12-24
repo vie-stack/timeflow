@@ -18,6 +18,7 @@ import {
   useHost,
   useReducedMotion,
   useTheme,
+  type Color,
   type HostKeyEvent,
   type HostNode,
   type HostPointerEvent,
@@ -107,6 +108,20 @@ export interface DayText {
   day: string;
 }
 
+/** What `itemTitle` draws an item's title from. Every field is read in place. */
+export interface TimelineItemTitle {
+  /** The item's title. */
+  readonly text: string;
+  /** The room for it, in stage pixels. */
+  readonly width: number;
+  /** The most lines the item has room for: 3, or 2 above a subtitle. */
+  readonly lines: number;
+  /** The timeline's color for it now: the link color under the mouse. */
+  readonly color: Color;
+  /** Whether the item is focused with its focus look showing, or under the mouse. */
+  readonly active: boolean;
+}
+
 export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
   /** The rows, top to bottom. */
   rows: readonly TimelineRow[];
@@ -146,6 +161,13 @@ export interface TimelineProps<E extends TimelineEntry = TimelineEntry> {
   label?: string;
   /** What is announced for an item when the focus comes to it. Default: its row, title and subtitle. */
   itemLabel?: (item: E, row: TimelineRow | undefined) => string;
+  /**
+   * Draws an item's title instead of the timeline's own cut text, for example one that scrolls while
+   * `active` when it is too long. Called once per item made; read its props where they draw (`title.text`,
+   * `title.active`), since they change in place. It has `width` and at most `lines` lines of the theme's small text.
+   * Read once. Default: the title cut with an ellipsis.
+   */
+  itemTitle?: (title: TimelineItemTitle) => Element;
   /** Takes the focus when it mounts. */
   autofocus?: boolean;
   /** Receives the node that takes the focus (to give it the focus, or to name it an app's first stop). */
@@ -713,6 +735,24 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
       fontSize: theme.typography.sm.fontSize,
       lineHeight: theme.typography.sm.lineHeight,
     });
+    const title: TimelineItemTitle = {
+      get text() {
+        return item().entry.title;
+      },
+      get width() {
+        return textW();
+      },
+      get lines() {
+        return item().entry.subtitle ? 2 : 3;
+      },
+      get color() {
+        return isHovered() ? linkHoverColor(theme) : c.foreground;
+      },
+      get active() {
+        return isHovered() || (focus()?.item?.id === item().id && hasFocus() && focusVisible());
+      },
+    };
+    const drawTitle = untrack(() => props.itemTitle);
     return (
       <Box x={x()} y={y()} width={w()} height={h} radius={radius()} color={fill()} clip>
         <Show when={item().entry.image}>
@@ -738,14 +778,13 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
           justify="center"
           gap={theme.spacing.xs}
         >
-          <Text
-            {...small()}
-            color={isHovered() ? linkHoverColor(theme) : c.foreground}
-            width={textW()}
-            maxLines={item().entry.subtitle ? 2 : 3}
-          >
-            {item().entry.title}
-          </Text>
+          {drawTitle ? (
+            untrack(() => drawTitle(title))
+          ) : (
+            <Text {...small()} color={title.color} width={title.width} maxLines={title.lines}>
+              {title.text}
+            </Text>
+          )}
           <Show when={item().entry.subtitle}>
             <Text {...small()} color={c.mutedForeground} width={textW()} maxLines={1}>
               {item().entry.subtitle}
