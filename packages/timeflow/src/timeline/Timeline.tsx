@@ -96,6 +96,11 @@ export interface TimelineControl<E extends TimelineEntry = TimelineEntry> {
   focusItem(id: string | number, instant?: boolean): void;
   /** The item the focus is on, or was on last. */
   focused(): E | undefined;
+  /**
+   * The item at a point of the stage (what a right click is over), if any. Needs an adapter that knows a
+   * node's place (`bounds`): without one, always undefined.
+   */
+  itemAt(x: number, y: number): E | undefined;
   /** The scroll, in pixels, and its limits. */
   scroll(): { x: number; y: number; maxX: number; maxY: number };
 }
@@ -685,7 +690,9 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
   };
   let endTarget: (() => void) | undefined;
   onCleanup(() => endTarget?.());
+  let grid: HostNode | undefined;
   const target = (node: HostNode) => {
+    grid = node;
     endTarget = host.gestureTarget?.(node, {
       onDown,
       onMove,
@@ -851,6 +858,11 @@ export function Timeline<E extends TimelineEntry = TimelineEntry>(props: Timelin
       reveal(f, instant);
     },
     focused: () => untrack(focusedEntry),
+    itemAt: (x, y) => {
+      const box = grid && host.bounds?.(grid);
+      // The grid's box starts `bleed.start` before the days' box.
+      return box ? hit(x - box.x - bleed.start, y - box.y)?.entry : undefined;
+    },
     scroll: () => ({ x: sx, y: sy, maxX: maxX(), maxY: maxY() }),
   });
 

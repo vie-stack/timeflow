@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HostGestureTarget } from "@tv-ui/base";
 import { createTestHost, mount } from "@tv-ui/adapter-test";
 import { createSignal } from "solid-js";
-import { List, Focusable, Text } from "@tv-ui/component";
+import { Box, List, Focusable, Text } from "@tv-ui/component";
 import { darkTheme } from "@tv-ui/component";
 import {
   Timeline,
@@ -265,6 +265,33 @@ describe("timeline", () => {
       [0, 160],
       [160, 670],
     ]);
+  });
+
+  it("tells the item at a point of the stage, with bleed and a names' column, and none off the items", async () => {
+    let control: TimelineControl | undefined;
+    const layout = timelineLayout(darkTheme, { labelWidth: 0, dayWidth: 200 });
+    const place = (props: { labelWidth: number; bleed: number }) =>
+      mount(() => (
+        <Box x={64} y={100}>
+          <Timeline {...base} {...props} items={items} dayWidth={200} control={(c) => (control = c)} />
+        </Box>
+      ));
+    // The middle of a lane on a day: the page's place, the ruler, then the first row's lanes.
+    const at = (left: number, d: number, lane: number, band = 0) =>
+      control!.itemAt(64 + left + d * 200 + 100, 100 + layout.ruler + band + (lane + 0.5) * layout.laneHeight)?.id;
+    await place({ labelWidth: 160, bleed: 0 });
+    expect(at(160, 0, 0)).toBe("a");
+    expect(at(160, 0, 1)).toBe("b");
+    expect(at(160, 3, 0)).toBe("c");
+    expect(at(160, 2, 0)).toBeUndefined();
+    // Over the names' column and the ruler.
+    expect(control!.itemAt(70, 100 + layout.ruler + 20)).toBeUndefined();
+    expect(control!.itemAt(64 + 260, 110)).toBeUndefined();
+    // Scrolled two days on, and with the days running under the page's insets.
+    control!.scrollToDay(day(2), true);
+    expect(at(160, 1, 0)).toBe("c");
+    await place({ labelWidth: 0, bleed: 40 });
+    expect(at(0, 3, 0, layout.band)).toBe("c");
   });
 
   describe("axis lock", () => {
