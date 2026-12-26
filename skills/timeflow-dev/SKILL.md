@@ -43,6 +43,7 @@ moves on. Read sizes that the screen gives once (`untrack`, "Read once." in the 
 where they draw (a live theme, a language switch in place). Test on `@tv-ui/adapter-test`: `mount(() => …,
 host)`, `host.key("down")`, `host.focused()`, `host.spoken`. The day timeline (`src/timeline/Timeline.tsx`)
 is the model: one Focusable for the keys, a `gestureTarget` for drag, fling and wheel, the core's window
-for what is made.
+for what is made. Since its items are no nodes of their own to press, its control says which one is at a point
+of the stage (`itemAt`), for an app's right-click menu.
 
 Before a PR: `pnpm format:check && pnpm license:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
